@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY . .
 
 # Build the Java COBOL parser and its dependency classpath
-RUN mvn -q -f proleap-parser/pom.xml \
+RUN cd proleap-parser && mvn -q \
     -DskipTests package dependency:build-classpath \
     -Dmdep.outputFile=target/classpath.txt
 
