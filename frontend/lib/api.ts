@@ -1,13 +1,16 @@
+
 import axios from 'axios';
 import type { Job, QueryResponse } from './types';
 
 const api = axios.create({
-  baseURL: '/api',
-  timeout: 120000, // 2 min — large repos can take a while to clone
+  baseURL: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api`,
+  timeout: 120000,
 });
 
 export async function createJob(repoUrl: string): Promise<Job> {
-  const { data } = await api.post<Job>('/jobs', { repo_url: repoUrl });
+  const { data } = await api.post<Job>('/jobs', {
+    repo_url: repoUrl,
+  });
   return data;
 }
 

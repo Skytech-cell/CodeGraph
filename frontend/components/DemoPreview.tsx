@@ -210,14 +210,14 @@ export default function DemoPreview() {
             <span className="text-[10px] font-mono text-[#44445a]">Ask anything: &ldquo;Who calls validate_token?&rdquo;</span>
           </div>
           <div className="h-7 px-3 rounded bg-[#5b4dff] flex items-center text-[10px] font-semibold text-white">
-            Ask Claude →
+            Ask Gemini →
           </div>
         </div>
       </div>
 
       {/* Caption */}
       <p className="text-center text-xs text-[#44445a] mt-3 font-mono">
-        Interactive graph explorer · Click any node · Ask Claude anything
+        Interactive graph explorer · Click any node · Ask Gemini anything
       </p>
     </motion.div>
   );

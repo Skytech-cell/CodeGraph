@@ -17,7 +17,13 @@ export default function StatsBar({ onMenuClick }: Props) {
   const [copied, setCopied] = useState(false);
 
   const repoName = repoUrl ? repoUrl.replace('https://github.com/', '') : 'Unknown repo';
-  const languages = [...new Set(nodes.map((n) => n.language).filter(Boolean))] as string[];
+  const languages: string[] = [];
+
+nodes.forEach((node) => {
+  if (node.language && !languages.includes(node.language)) {
+    languages.push(node.language);
+  }
+});
 
   const handleShare = async () => {
     await navigator.clipboard.writeText(window.location.href);

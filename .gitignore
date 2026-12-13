@@ -23,3 +23,34 @@ Thumbs.db
 # Temp
 /tmp/codegraph/
 *.log
+
+# Local repository analysis counter database
+backend/repos_count.db
+
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Local build and backup files
+*.bak
+*.tsbuildinfo
+
+
+
+
+# Maven generated files
+**/target/
+**/*.class
+
+# Python and temporary files
+*.bak
+*.tsbuildinfo
+cobol-results.txt
+# External ProLeap source clone
+backend/proleap-parser/proleap-source/
+
+# Local development files
+backend/services/graphrag_service_backup.py
+diagnose_cobol.py

@@ -9,6 +9,7 @@ import { subscribeToolbar } from './Toolbar';
 import type { GraphNode, GraphEdge } from '@/lib/types';
 
 let fcoseRegistered = false;
+
 if (!fcoseRegistered && typeof window !== 'undefined') {
   cytoscape.use(fcose);
   fcoseRegistered = true;
@@ -22,28 +23,28 @@ const CYTOSCAPE_STYLES: any[] = [
       'background-color': '#00d4a0',
       'border-color': 'rgba(0, 212, 160, 0.25)',
       'border-width': 2,
-      'label': 'data(shortLabel)',
+      label: 'data(shortLabel)',
       'font-family': 'Geist Mono, monospace',
       'font-size': '10px',
-      'color': '#f0f0ff',
+      color: '#f0f0ff',
       'text-valign': 'bottom',
       'text-margin-y': 6,
-      'width': 28,
-      'height': 28,
-      'shape': 'round-rectangle',
+      width: 28,
+      height: 28,
+      shape: 'round-rectangle',
     },
   },
   {
     selector: 'node[type="Class"]',
     style: {
       'background-color': '#a78bfa',
-      'width': 24,
-      'height': 24,
-      'shape': 'diamond',
-      'label': 'data(shortLabel)',
+      width: 24,
+      height: 24,
+      shape: 'diamond',
+      label: 'data(shortLabel)',
       'font-family': 'Geist Mono, monospace',
       'font-size': '10px',
-      'color': '#f0f0ff',
+      color: '#f0f0ff',
       'text-valign': 'bottom',
       'text-margin-y': 6,
     },
@@ -52,13 +53,13 @@ const CYTOSCAPE_STYLES: any[] = [
     selector: 'node[type="Function"]',
     style: {
       'background-color': '#38bdf8',
-      'width': 18,
-      'height': 18,
-      'shape': 'ellipse',
-      'label': 'data(shortLabel)',
+      width: 18,
+      height: 18,
+      shape: 'ellipse',
+      label: 'data(shortLabel)',
       'font-family': 'Geist Mono, monospace',
       'font-size': '9px',
-      'color': '#f0f0ff',
+      color: '#f0f0ff',
       'text-valign': 'bottom',
       'text-margin-y': 5,
     },
@@ -67,13 +68,13 @@ const CYTOSCAPE_STYLES: any[] = [
     selector: 'node[type="Module"]',
     style: {
       'background-color': '#fb923c',
-      'width': 20,
-      'height': 20,
-      'shape': 'hexagon',
-      'label': 'data(shortLabel)',
+      width: 20,
+      height: 20,
+      shape: 'hexagon',
+      label: 'data(shortLabel)',
       'font-family': 'Geist Mono, monospace',
       'font-size': '9px',
-      'color': '#f0f0ff',
+      color: '#f0f0ff',
       'text-valign': 'bottom',
       'text-margin-y': 5,
     },
@@ -88,11 +89,11 @@ const CYTOSCAPE_STYLES: any[] = [
   },
   {
     selector: 'node.highlighted',
-    style: { 'opacity': 1 },
+    style: { opacity: 1 },
   },
   {
     selector: 'node.dimmed',
-    style: { 'opacity': 0.06 },
+    style: { opacity: 0.06 },
   },
   {
     selector: 'node.hover',
@@ -105,13 +106,13 @@ const CYTOSCAPE_STYLES: any[] = [
   {
     selector: 'edge',
     style: {
-      'width': 1,
+      width: 1,
       'line-color': '#2a2a3a',
       'target-arrow-color': '#2a2a3a',
       'target-arrow-shape': 'triangle',
       'arrow-scale': 0.8,
       'curve-style': 'bezier',
-      'opacity': 0.6,
+      opacity: 0.6,
     },
   },
   {
@@ -119,7 +120,7 @@ const CYTOSCAPE_STYLES: any[] = [
     style: {
       'line-color': 'rgba(56, 189, 248, 0.19)',
       'target-arrow-color': '#38bdf8',
-      'opacity': 0.7,
+      opacity: 0.7,
     },
   },
   {
@@ -159,18 +160,18 @@ const CYTOSCAPE_STYLES: any[] = [
   },
   {
     selector: 'edge.highlighted',
-    style: { 'opacity': 1, 'width': 2 },
+    style: { opacity: 1, width: 2 },
   },
   {
     selector: 'edge.dimmed',
-    style: { 'opacity': 0.03 },
+    style: { opacity: 0.03 },
   },
 ];
 
 const LAYOUT_OPTIONS: Record<string, cytoscape.LayoutOptions> = {
   fcose: {
     name: 'fcose',
-    // @ts-expect-error — quality/nodeRepulsion/etc are fcose-specific, not in base types
+    // @ts-expect-error — fcose-specific options
     quality: 'default',
     animate: true,
     animationDuration: 600,
@@ -210,74 +211,88 @@ interface Props {
 export default function GraphCanvas({ nodes, edges }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const layoutRef = useRef<any>(null);
+
   const selectNode = useGraphStore((s) => s.selectNode);
-  const setSidebarOpen = useGraphStore((s) => (open: boolean) => s.selectNode(open ? s.selectedNode : null));
   const hiddenTypes = useGraphStore((s) => s.hiddenTypes);
   const filterStr = useGraphStore((s) => s.filterStr);
   const layout = useGraphStore((s) => s.layout);
-  const highlightedNodeIds = useGraphStore((s) => s.highlightedNodeIds);
+  const highlightedNodeIds = useGraphStore(
+    (s) => s.highlightedNodeIds
+  );
 
-  // Build cytoscape elements from nodes/edges
+  // Build all graph elements.
+  // Filtering is handled separately so hidden types can be restored.
   const buildElements = useCallback(
-    (n: GraphNode[], e: GraphEdge[]) => {
-      const cyNodes = n
-        .filter((node) => !hiddenTypes.has(node.type))
-        .map((node) => ({
-          data: { ...node, id: node.id },
-        }));
+    (graphNodes: GraphNode[], graphEdges: GraphEdge[]) => {
+      const cyNodes = graphNodes.map((node) => ({
+        data: { ...node, id: node.id },
+      }));
 
-      const nodeIds = new Set(cyNodes.map((n) => n.data.id));
-      const cyEdges = e
-        .filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
+      const nodeIds = new Set(cyNodes.map((node) => node.data.id));
+
+      const cyEdges = graphEdges
+        .filter(
+          (edge) =>
+            nodeIds.has(edge.source) &&
+            nodeIds.has(edge.target)
+        )
         .map((edge) => ({
           data: { ...edge, id: edge.id },
         }));
 
       return [...cyNodes, ...cyEdges];
     },
-    [hiddenTypes]
+    []
   );
 
-  // Init cytoscape
+  // Initialize Cytoscape
   useEffect(() => {
     if (!containerRef.current || nodes.length === 0) return;
 
-    // Use faster layout for large graphs to avoid browser freeze
-    const initialLayoutOpts = nodes.length > 600
-      ? LAYOUT_OPTIONS['cose']
-      : LAYOUT_OPTIONS['fcose'];
+    const initialLayoutOpts =
+      nodes.length > 600
+        ? LAYOUT_OPTIONS.cose
+        : LAYOUT_OPTIONS.fcose;
 
     const cy = cytoscape({
       container: containerRef.current,
       elements: buildElements(nodes, edges),
       style: CYTOSCAPE_STYLES,
-      layout: { name: 'preset' },  // no auto-layout on init; run separately so we can stop it
+      layout: { name: 'preset' },
       minZoom: 0.05,
       maxZoom: 5,
       wheelSensitivity: 0.3,
     });
 
-    // Run layout separately so we hold a reference to stop it on cleanup
     const runningLayout = cy.layout(initialLayoutOpts);
     layoutRef.current = runningLayout;
     runningLayout.run();
 
     cyRef.current = cy;
-    // Expose instance globally for Minimap
+
     (window as unknown as Record<string, unknown>)._cyInstance = cy;
 
-    // Node click — highlight neighborhood
+    // Node click
     cy.on('tap', 'node', (evt) => {
       const node = evt.target;
       const nodeData = node.data() as GraphNode;
-      cy.elements().addClass('dimmed').removeClass('highlighted');
-      node.closedNeighborhood().addClass('highlighted').removeClass('dimmed');
+
+      cy.elements()
+        .addClass('dimmed')
+        .removeClass('highlighted');
+
+      node
+        .closedNeighborhood()
+        .addClass('highlighted')
+        .removeClass('dimmed');
+
       selectNode(nodeData);
     });
 
-    // Background click — clear
+    // Background click
     cy.on('tap', (evt) => {
       if (evt.target === cy) {
         cy.elements().removeClass('dimmed highlighted');
@@ -285,103 +300,181 @@ export default function GraphCanvas({ nodes, edges }: Props) {
       }
     });
 
-    // Node hover glow
+    // Node hover
     cy.on('mouseover', 'node', (evt) => {
       evt.target.addClass('hover');
     });
+
     cy.on('mouseout', 'node', (evt) => {
       evt.target.removeClass('hover');
     });
 
     // Edge hover
     cy.on('mouseover', 'edge', (evt) => {
-      evt.target.style({ 'width': 3, 'opacity': 1 });
+      evt.target.style({ width: 3, opacity: 1 });
       evt.target.source().style({ 'overlay-opacity': 0.1 });
       evt.target.target().style({ 'overlay-opacity': 0.1 });
     });
+
     cy.on('mouseout', 'edge', (evt) => {
-      evt.target.style({ 'width': '', 'opacity': '' });
+      evt.target.style({ width: '', opacity: '' });
       evt.target.source().style({ 'overlay-opacity': '' });
       evt.target.target().style({ 'overlay-opacity': '' });
     });
 
-    // Toolbar zoom/fit controls
-    const unsubZoomIn  = subscribeToolbar('zoom-in',  () => cy.animate({ zoom: cy.zoom() * 1.3, duration: 200 }));
-    const unsubZoomOut = subscribeToolbar('zoom-out', () => cy.animate({ zoom: cy.zoom() * 0.75, duration: 200 }));
-    const unsubFit     = subscribeToolbar('fit',      () => cy.animate({ fit: { eles: cy.elements(), padding: 40 }, duration: 300 }));
+    // Toolbar controls
+    const unsubZoomIn = subscribeToolbar('zoom-in', () =>
+      cy.animate({ zoom: cy.zoom() * 1.3, duration: 200 })
+    );
+
+    const unsubZoomOut = subscribeToolbar('zoom-out', () =>
+      cy.animate({ zoom: cy.zoom() * 0.75, duration: 200 })
+    );
+
+    const unsubFit = subscribeToolbar('fit', () =>
+      cy.animate({
+        fit: { eles: cy.elements(':visible'), padding: 40 },
+        duration: 300,
+      })
+    );
 
     return () => {
       unsubZoomIn();
       unsubZoomOut();
       unsubFit();
-      // Stop the layout before destroying — prevents the rAF loop from firing
-      // on a destroyed instance (which causes "Cannot read properties of null")
+
       if (layoutRef.current) {
-        try { layoutRef.current.stop(); } catch { /* ignore */ }
+        try {
+          layoutRef.current.stop();
+        } catch {
+          // ignore
+        }
         layoutRef.current = null;
       }
-      cy.stop(true, true); // stop all element animations
+
+      cy.stop(true, true);
       cy.destroy();
       cyRef.current = null;
     };
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges]);
 
   // Layout switch
   useEffect(() => {
-    if (!cyRef.current) return;
+    const cy = cyRef.current;
+    if (!cy) return;
+
     if (layoutRef.current) {
-      try { layoutRef.current.stop(); } catch { /* ignore */ }
+      try {
+        layoutRef.current.stop();
+      } catch {
+        // ignore
+      }
     }
-    const layoutOpts = LAYOUT_OPTIONS[layout] || LAYOUT_OPTIONS['fcose'];
-    const newLayout = cyRef.current.layout(layoutOpts);
+
+    const layoutOpts =
+      LAYOUT_OPTIONS[layout] || LAYOUT_OPTIONS.fcose;
+
+    const newLayout = cy.layout(layoutOpts);
     layoutRef.current = newLayout;
     newLayout.run();
   }, [layout]);
 
-  // Filter by name
+  // Combined search and node-type filtering
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy) return;
-    cy.elements().removeClass('dimmed highlighted');
-    if (!filterStr) return;
-    const lower = filterStr.toLowerCase();
-    cy.nodes().forEach((n) => {
-      const label = (n.data('label') as string || '').toLowerCase();
-      if (!label.includes(lower)) {
-        n.addClass('dimmed');
-      } else {
-        n.addClass('highlighted');
+
+    const query = filterStr.trim().toLowerCase();
+
+    // Hide all elements first
+    cy.elements().style({ display: 'none' });
+
+    // Nodes allowed by the node-type filter
+    const allowedNodes = cy.nodes().filter((node) => {
+      return !hiddenTypes.has(String(node.data('type')));
+    });
+
+    // Matching nodes
+    const matchingNodes = query
+      ? allowedNodes.filter((node) => {
+          const label = String(
+            node.data('label') || ''
+          ).toLowerCase();
+
+          return label.includes(query);
+        })
+      : allowedNodes;
+
+    // Include one-hop neighbors when searching
+    const visibleNodes = query
+      ? matchingNodes.union(
+          matchingNodes.neighborhood('node')
+        )
+      : allowedNodes;
+
+    // Apply node-type filters to neighbors too
+    const finalNodes = visibleNodes.filter((node) => {
+      return !hiddenTypes.has(String(node.data('type')));
+    });
+
+    const visibleIds = new Set(
+      finalNodes.map((node) => node.id())
+    );
+
+    // Show permitted nodes
+    finalNodes.style({ display: 'element' });
+
+    // Show relevant edges only
+    cy.edges().forEach((edge) => {
+      const sourceId = edge.source().id();
+      const targetId = edge.target().id();
+
+      const bothVisible =
+        visibleIds.has(sourceId) &&
+        visibleIds.has(targetId);
+
+      const connectedToMatch =
+  matchingNodes.some((node) => {
+    const matchedId = String(node.data('id'));
+    return matchedId === sourceId || matchedId === targetId;
+  });
+
+      if (
+        bothVisible &&
+        (!query || connectedToMatch)
+      ) {
+        edge.style({ display: 'element' });
       }
     });
-  }, [filterStr]);
 
-  // Highlight from chat answer
+    // Highlight search matches
+    cy.elements().removeClass('highlighted');
+    matchingNodes.addClass('highlighted');
+  }, [filterStr, hiddenTypes]);
+
+  // Highlight nodes from AI chat answers
   useEffect(() => {
     const cy = cyRef.current;
+
     if (!cy || highlightedNodeIds.size === 0) return;
-    cy.elements().addClass('dimmed').removeClass('highlighted');
+
+    cy.elements()
+      .addClass('dimmed')
+      .removeClass('highlighted');
+
     highlightedNodeIds.forEach((id) => {
       const node = cy.getElementById(id);
+
       if (node.length > 0) {
-        node.closedNeighborhood().addClass('highlighted').removeClass('dimmed');
+        node
+          .closedNeighborhood()
+          .addClass('highlighted')
+          .removeClass('dimmed');
       }
     });
   }, [highlightedNodeIds]);
-
-  // Hidden type filter
-  useEffect(() => {
-    const cy = cyRef.current;
-    if (!cy) return;
-    cy.nodes().forEach((n) => {
-      const type = n.data('type') as string;
-      if (hiddenTypes.has(type)) {
-        n.style({ 'display': 'none' });
-      } else {
-        n.style({ 'display': 'element' });
-      }
-    });
-  }, [hiddenTypes]);
 
   return (
     <div
@@ -393,7 +486,7 @@ export default function GraphCanvas({ nodes, edges }: Props) {
   );
 }
 
-// Expose zoom helpers for Toolbar
+// Expose zoom helper for Toolbar
 export function zoomIn(amount = 0.3) {
   // handled via store or ref passed externally
 }
